@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { requireSiteAdmin, requireJournalRole } from "@/lib/permissions";
+import { PLUGIN_CATALOG } from "@/app/(admin)/admin/site-settings/data";
 
 // Complete OJS 3.3 journal schema
 const journalSchema = z.object({
@@ -541,4 +542,71 @@ export async function getJournalUsersAction(journalId: string) {
   });
 
   return { success: true, data: Array.from(userMap.values()) };
+}
+
+// PLUGIN ACTIONS
+export async function getJournalPlugins(journalId: string) {
+  try {
+    const supabase = getSupabaseAdminClient();
+    // Fetch enabled plugins for this journal from journal_settings
+    // We assume setting_name format: "plugin_enabled_{pluginId}"
+    const { data, error } = await supabase
+      .from("journal_settings")
+      .select("setting_name, setting_value")
+      .eq("journal_id", journalId)
+      .like("setting_name", "plugin_enabled_%");
+
+    if (error) {
+      console.error("Error fetching journal plugins:", error);
+      return [];
+    }
+
+    const enabledPlugins = new Set<string>();
+    data.forEach((row: any) => {
+      if (row.setting_value === "true") {
+        const pluginId = row.setting_name.replace("plugin_enabled_", "");
+        enabledPlugins.add(pluginId);
+      }
+    });
+
+    // Map catalog to include enabled status for this journal
+    return PLUGIN_CATALOG.map((plugin) => ({
+      ...plugin,
+      enabled: enabledPlugins.has(plugin.id),
+    }));
+  } catch (error) {
+    console.error("Error in getJournalPlugins:", error);
+    return PLUGIN_CATALOG.map((p) => ({ ...p, enabled: false }));
+  }
+}
+
+export async function toggleJournalPlugin(journalId: string, pluginId: string, enabled: boolean): Promise<Result> {
+  try {
+    await requireJournalRole(journalId, "manager");
+    const supabase = getSupabaseAdminClient();
+
+    const settingName = `plugin_enabled_${pluginId}`;
+    const { error } = await supabase
+      .from("journal_settings")
+      .upsert(
+        {
+          journal_id: journalId,
+          setting_name: settingName,
+          setting_value: String(enabled),
+          locale: "",
+        },
+        { onConflict: "journal_id,setting_name,locale" }
+      );
+
+    if (error) {
+      console.error("Error toggling journal plugin:", error);
+      return { success: false, message: "Gagal mengubah status plugin." };
+    }
+
+    revalidatePath(`/admin/journals/${journalId}/settings/wizard`);
+    return { success: true };
+  } catch (error: any) {
+    console.error("Toggle Journal Plugin Error:", error);
+    return { success: false, message: error?.message || "Terjadi kesalahan saat mengubah plugin." };
+  }
 }

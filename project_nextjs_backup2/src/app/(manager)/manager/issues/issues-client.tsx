@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { PkpButton } from "@/components/ui/pkp-button";
-import { PkpTabs, PkpTabsList, PkpTabsTrigger, PkpTabsContent } from "@/components/ui/pkp-tabs";
+
 import { PkpTable, PkpTableRow, PkpTableCell } from "@/components/ui/pkp-table";
 import type { IssueRow } from "@/features/editor/types";
 
@@ -18,43 +18,76 @@ export function IssuesClient({ issues }: Props) {
     const futureIssues = issues.filter(i => i.status !== "published");
     const backIssues = issues.filter(i => i.status === "published");
 
+    const [activeTab, setActiveTab] = useState<"future" | "back">("future");
+
     return (
         <div className="space-y-4">
             <h1 className="text-2xl font-bold text-[#002C40] mb-4">Issues</h1>
 
-            <PkpTabs defaultValue="future" className="w-full">
+            <div className="w-full">
+                {/* Tabs Header */}
                 <div
                     style={{
                         borderBottom: "1px solid #ddd",
-                        background: "transparent",
-                        padding: "0 2rem",
-                        position: "relative",
+                        background: "#f3f4f5", // bg-gray-100/50 equivalent
+                        paddingTop: "1rem",
                         display: "flex",
                         justifyContent: "space-between",
                         alignItems: "flex-end",
-                        margin: 0,
                     }}
                 >
-                    <div style={{ display: "flex", flex: 1, alignItems: "flex-end" }}>
-                        <PkpTabsList style={{ flex: 1, borderBottom: "none", padding: 0 }}>
-                            <PkpTabsTrigger value="future">
-                                Future Issues
-                            </PkpTabsTrigger>
-                            <PkpTabsTrigger value="back">
-                                Back Issues
-                            </PkpTabsTrigger>
-                        </PkpTabsList>
+                    <div style={{ display: "flex" }}>
+                        <button
+                            onClick={() => setActiveTab("future")}
+                            style={{
+                                padding: '0.75rem 1.5rem',
+                                fontSize: '0.875rem',
+                                fontWeight: 'bold',
+                                backgroundColor: activeTab === 'future' ? '#ffffff' : 'transparent',
+                                color: activeTab === 'future' ? '#333333' : '#006798',
+                                borderTop: activeTab === 'future' ? '4px solid #006798' : '4px solid transparent',
+                                borderLeft: activeTab === 'future' ? '1px solid #e5e5e5' : '1px solid transparent',
+                                borderRight: activeTab === 'future' ? '1px solid #e5e5e5' : '1px solid transparent',
+                                borderBottom: activeTab === 'future' ? '1px solid #ffffff' : 'none',
+                                marginBottom: '-1px',
+                                borderTopLeftRadius: '4px',
+                                borderTopRightRadius: '4px',
+                                cursor: 'pointer',
+                            }}
+                        >
+                            Future Issues
+                        </button>
+                        <button
+                            onClick={() => setActiveTab("back")}
+                            style={{
+                                padding: '0.75rem 1.5rem',
+                                fontSize: '0.875rem',
+                                fontWeight: 'bold',
+                                backgroundColor: activeTab === 'back' ? '#ffffff' : 'transparent',
+                                color: activeTab === 'back' ? '#333333' : '#006798',
+                                borderTop: activeTab === 'back' ? '4px solid #006798' : '4px solid transparent',
+                                borderLeft: activeTab === 'back' ? '1px solid #e5e5e5' : '1px solid transparent',
+                                borderRight: activeTab === 'back' ? '1px solid #e5e5e5' : '1px solid transparent',
+                                borderBottom: activeTab === 'back' ? '1px solid #ffffff' : 'none',
+                                marginBottom: '-1px',
+                                borderTopLeftRadius: '4px',
+                                borderTopRightRadius: '4px',
+                                cursor: 'pointer',
+                            }}
+                        >
+                            Back Issues
+                        </button>
                     </div>
 
                     {/* Help Button */}
-                    <div style={{ marginBottom: "0.5rem" }}>
+                    <div style={{ marginBottom: "0.5rem", paddingRight: "1rem" }}>
                         <button
                             style={{
                                 display: "flex",
                                 alignItems: "center",
                                 gap: "0.25rem",
                                 color: "#006798",
-                                backgroundColor: "#ffffff",
+                                backgroundColor: "transparent",
                                 border: "none",
                                 fontSize: "0.875rem",
                                 fontWeight: 600,
@@ -83,34 +116,28 @@ export function IssuesClient({ issues }: Props) {
                     </div>
                 </div>
 
-                {/* Future Issues Content */}
-                <PkpTabsContent
-                    value="future"
-                    style={{ position: "relative", padding: "1.5rem 2rem", backgroundColor: "#eaedee" }}
-                >
-                    <IssueTable
-                        issues={futureIssues}
-                        title="Future Issues"
-                        emptyMessage="No Items"
-                        showCreateButton={true}
-                        type="future"
-                    />
-                </PkpTabsContent>
-
-                {/* Back Issues Content */}
-                <PkpTabsContent
-                    value="back"
-                    style={{ position: "relative", padding: "1.5rem 2rem", backgroundColor: "#eaedee" }}
-                >
-                    <IssueTable
-                        issues={backIssues}
-                        title="Back Issues"
-                        emptyMessage="No Items"
-                        showCreateButton={false}
-                        type="back"
-                    />
-                </PkpTabsContent>
-            </PkpTabs>
+                {/* Content */}
+                <div style={{ padding: "1.5rem 0", backgroundColor: "#eaedee" }}>
+                    {activeTab === "future" && (
+                        <IssueTable
+                            issues={futureIssues}
+                            title="Future Issues"
+                            emptyMessage="No Items"
+                            showCreateButton={true}
+                            type="future"
+                        />
+                    )}
+                    {activeTab === "back" && (
+                        <IssueTable
+                            issues={backIssues}
+                            title="Back Issues"
+                            emptyMessage="No Items"
+                            showCreateButton={false}
+                            type="back"
+                        />
+                    )}
+                </div>
+            </div>
         </div>
     );
 }

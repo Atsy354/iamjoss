@@ -40,8 +40,8 @@ export default async function IssueDetailPage({ params }: Props) {
     return (
         <IssueDetailClient
             issue={issue}
-            assignedSubmissions={assignedSubmissions}
-            availableSubmissions={availableSubmissions}
+            assignedSubmissions={(assignedSubmissions as any) ?? []}
+            availableSubmissions={(availableSubmissions as any) ?? []}
         />
     );
 }

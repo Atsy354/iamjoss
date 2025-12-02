@@ -76,20 +76,27 @@ async function getRolesFromAccountRoles(userId: string) {
 }
 
 function getRolePath(userGroupName: string): string {
+  // Normalize to lowercase for case-insensitive matching
+  const normalized = (userGroupName || '').trim().toLowerCase()
+
   const rolePaths: Record<string, string> = {
-    'Site admin': 'admin',
-    'Manager': 'manager',
-    'Editor': 'editor',
-    'Section editor': 'editor', // Map Section editor ke editor path untuk OJS compatibility
-    'Copyeditor': 'copyeditor',
-    'Proofreader': 'proofreader',
-    'Layout Editor': 'layout-editor',
-    'Author': 'author',
-    'Reviewer': 'reviewer',
-    'Reader': 'reader',
-    'Subscription manager': 'subscription-manager'
+    'site admin': 'admin',
+    'admin': 'admin',
+    'manager': 'manager',
+    'editor': 'editor',
+    'section editor': 'section_editor',
+    'copyeditor': 'copyeditor',
+    'proofreader': 'proofreader',
+    'layout editor': 'layout-editor',
+    'author': 'author',
+    'reviewer': 'reviewer',
+    'reader': 'reader',
+    'subscription manager': 'subscription-manager'
   }
-  return rolePaths[userGroupName] || 'reader'
+
+  const rolePath = rolePaths[normalized]
+  console.log(`[getRolePath] Mapping '${userGroupName}' (normalized: '${normalized}') -> '${rolePath || 'reader'}'`)
+  return rolePath || 'reader'
 }
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{}> }) {

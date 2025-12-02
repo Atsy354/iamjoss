@@ -1,0 +1,49 @@
+
+> ojs-nextjs@0.1.0 build
+> next build
+
+[baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+ ⚠ Warning: Next.js inferred your workspace root, but it may not be correct.
+ We detected multiple lockfiles and selected the directory of D:\iamjos291125\package-lock.json as the root directory.
+ To silence this warning, set `turbopack.root` in your Next.js config, or consider removing one of the lockfiles if it's not needed.
+   See https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopack#root-directory for more information.
+ Detected additional lockfiles: 
+   * D:\iamjos291125\project_nextjs_backup2\package-lock.json
+
+   ▲ Next.js 16.0.1 (Turbopack)
+   - Environments: .env.local
+
+ ⚠ The "middleware" file convention is deprecated. Please use "proxy" instead. Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
+   Creating an optimized production build ...
+[baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+ ✓ Compiled successfully in 40s
+   Running TypeScript ...
+   Collecting page data ...
+[baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+[baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+[baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+[baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+[baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+[baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+[baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+   Generating static pages (0/101) ...
+[baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+[baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+[baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+[baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+[baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+   Generating static pages (25/101) 
+ ⨯ useSearchParams() should be wrapped in a suspense boundary at page "/manager/statistics/reports". Read more: https://nextjs.org/docs/messages/missing-suspense-with-csr-bailout
+    at S (D:\iamjos291125\project_nextjs_backup2\.next\server\chunks\ssr\377ac_next_dist_763db405._.js:2:2111)
+    at p (D:\iamjos291125\project_nextjs_backup2\.next\server\chunks\ssr\377ac_next_a06d671b._.js:1:11522)
+    at q (D:\iamjos291125\project_nextjs_backup2\.next\server\chunks\ssr\[root-of-the-server]__03db32c4._.js:1:16894)
+    at ir (D:\iamjos291125\project_nextjs_backup2\node_modules\next\dist\compiled\next-server\app-page-turbo.runtime.prod.js:2:84433)
+    at ia (D:\iamjos291125\project_nextjs_backup2\node_modules\next\dist\compiled\next-server\app-page-turbo.runtime.prod.js:2:86252)
+    at il (D:\iamjos291125\project_nextjs_backup2\node_modules\next\dist\compiled\next-server\app-page-turbo.runtime.prod.js:2:107981)
+    at is (D:\iamjos291125\project_nextjs_backup2\node_modules\next\dist\compiled\next-server\app-page-turbo.runtime.prod.js:2:105399)
+    at ii (D:\iamjos291125\project_nextjs_backup2\node_modules\next\dist\compiled\next-server\app-page-turbo.runtime.prod.js:2:84785)
+    at ia (D:\iamjos291125\project_nextjs_backup2\node_modules\next\dist\compiled\next-server\app-page-turbo.runtime.prod.js:2:86301)
+    at ia (D:\iamjos291125\project_nextjs_backup2\node_modules\next\dist\compiled\next-server\app-page-turbo.runtime.prod.js:2:104739)
+Error occurred prerendering page "/manager/statistics/reports". Read more: https://nextjs.org/docs/messages/prerender-error
+Export encountered an error on /(manager)/manager/statistics/reports/page: /manager/statistics/reports, exiting the build.
+ ⨯ Next.js build worker exited with code: 1 and signal: null

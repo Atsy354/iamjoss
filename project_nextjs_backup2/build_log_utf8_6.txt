@@ -1,0 +1,34 @@
+
+> ojs-nextjs@0.1.0 build
+> next build
+
+[baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+ ⚠ Warning: Next.js inferred your workspace root, but it may not be correct.
+ We detected multiple lockfiles and selected the directory of D:\iamjos291125\package-lock.json as the root directory.
+ To silence this warning, set `turbopack.root` in your Next.js config, or consider removing one of the lockfiles if it's not needed.
+   See https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopack#root-directory for more information.
+ Detected additional lockfiles: 
+   * D:\iamjos291125\project_nextjs_backup2\package-lock.json
+
+   ▲ Next.js 16.0.1 (Turbopack)
+   - Environments: .env.local
+
+ ⚠ The "middleware" file convention is deprecated. Please use "proxy" instead. Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
+   Creating an optimized production build ...
+[baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+ ✓ Compiled successfully in 19.7s
+   Running TypeScript ...
+Failed to compile.
+
+./src/app/(manager)/manager/issues/[id]/page.tsx:43:13
+Type error: Type '{ id: any; title: any; status: any; authors: any; version: any; published_at: any; }[] | undefined' is not assignable to type 'Submission[]'.
+  Type 'undefined' is not assignable to type 'Submission[]'.
+
+[0m [90m 41 |[39m         [33m<[39m[33mIssueDetailClient[39m
+ [90m 42 |[39m             issue[33m=[39m{issue}
+[31m[1m>[22m[39m[90m 43 |[39m             assignedSubmissions[33m=[39m{assignedSubmissions}
+ [90m    |[39m             [31m[1m^[22m[39m
+ [90m 44 |[39m             availableSubmissions[33m=[39m{availableSubmissions}
+ [90m 45 |[39m         [33m/[39m[33m>[39m
+ [90m 46 |[39m     )[33m;[39m[0m
+Next.js build worker exited with code: 1 and signal: null

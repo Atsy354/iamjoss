@@ -332,7 +332,7 @@ export default function ManagerLayout({ children }: Props) {
                         textDecoration: 'none'
                       }}
                     >
-                      {t('user.profile')}
+                      Edit Profil
                     </Link>
                   </div>
                   <div>
@@ -354,7 +354,7 @@ export default function ManagerLayout({ children }: Props) {
                       }}
                     >
                       <LogOut style={{ height: '1rem', width: '1rem' }} />
-                      {t('user.logOut')}
+                      Logout
                     </button>
                   </div>
                 </div>

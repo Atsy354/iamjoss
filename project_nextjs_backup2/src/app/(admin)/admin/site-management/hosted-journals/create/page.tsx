@@ -53,7 +53,7 @@ export default function CreateJournalPage() {
         // Redirect to journal settings wizard
         router.push(`/admin/journals/${result.journalId}/settings/wizard`);
       } else if (!result.success) {
-        setError(result.message);
+        setError(result.message || 'An unknown error occurred');
         setLoading(false);
       }
     } catch (err: any) {

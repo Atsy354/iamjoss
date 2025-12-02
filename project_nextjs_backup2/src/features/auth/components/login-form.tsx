@@ -48,37 +48,37 @@ export function LoginForm() {
     try {
       const email = (username || "").trim().toLowerCase();
 
+      // Login and wait for completion
       await login(email, password);
 
       // Wait for session to be set in cookies
-      await new Promise(resolve => setTimeout(resolve, 500));
-
-      // Get user data after login to determine redirect
-      let loggedInUser = null;
-      try {
-        const response = await fetch('/api/auth/session', {
-          credentials: 'include', // Include cookies
-          cache: 'no-store' // Don't cache
-        });
-        if (response.ok) {
-          const data = await response.json();
-          loggedInUser = data.user;
-        }
-      } catch (error) {
-        console.error('Error fetching session:', error);
-      }
+      await new Promise(resolve => setTimeout(resolve, 1000));
 
       // Redirect based on role or source
-      // Always redirect to dashboard first to ensure session is loaded
       if (source && source.startsWith("/") && source !== "/login") {
         router.push(source);
-      } else if (loggedInUser) {
-        // Wait a bit more before redirecting to role-specific page
-        await new Promise(resolve => setTimeout(resolve, 300));
-        const redirectPath = getRedirectPathByRole(loggedInUser);
-        router.push(redirectPath);
       } else {
-        // Default to dashboard if no user data
+        // Try to get user data from session API
+        try {
+          const response = await fetch('/api/auth/session', {
+            credentials: 'include',
+            cache: 'no-store'
+          });
+
+          if (response.ok) {
+            const data = await response.json();
+            if (data.user) {
+              const redirectPath = getRedirectPathByRole(data.user);
+              console.log('[Login] Redirecting to:', redirectPath);
+              router.push(redirectPath);
+              return;
+            }
+          }
+        } catch (error) {
+          console.error('Error fetching session:', error);
+        }
+
+        // Fallback to home if session fetch fails
         router.push("/");
       }
     } catch (err: any) {

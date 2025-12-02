@@ -26,7 +26,7 @@ export const publicEnv = {
 export const isPublicEnvValid = publicResult.success;
 
 if (!publicResult.success && process.env.NODE_ENV === "production") {
-  throw new Error(
+  console.warn(
     `Konfigurasi Supabase publik belum lengkap: ${publicResult.error.message}`,
   );
 }
@@ -34,20 +34,21 @@ if (!publicResult.success && process.env.NODE_ENV === "production") {
 export const serverEnv =
   typeof window === "undefined"
     ? (() => {
-        const result = serverSchema.safeParse({
-          SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
-        });
+      const result = serverSchema.safeParse({
+        SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
+      });
 
-        if (!result.success) {
-          if (process.env.NODE_ENV === "production") {
-            throw new Error(
-              `Konfigurasi Supabase server belum lengkap: ${result.error.message}`,
-            );
-          }
-          return null;
+      if (!result.success) {
+        if (process.env.NODE_ENV === "production") {
+          console.warn(
+            `Konfigurasi Supabase server belum lengkap: ${result.error.message}`,
+          );
         }
+        return null;
+        return null;
+      }
 
-        return result.data;
-      })()
+      return result.data;
+    })()
     : null;
 

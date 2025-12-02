@@ -89,63 +89,8 @@ export function ManagerDashboardSubmissionsClient({ journalId }: ManagerDashboar
     };
   }, [user, journalId]);
 
-  // Styling active/inactive tabs (same logic as editor page)
-  const tabsContainerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const container = tabsContainerRef.current;
-    if (!container) return;
-
-    const updateTabStyling = () => {
-      const triggers = container.querySelectorAll("[data-value]");
-      triggers.forEach((trigger) => {
-        const el = trigger as HTMLElement;
-        const isActive = el.getAttribute("data-state") === "active";
-
-        if (isActive) {
-          el.style.backgroundColor = "#ffffff";
-          el.style.color = "rgba(0, 0, 0, 0.84)";
-          el.style.borderTop = "none";
-          el.style.borderRight = "none";
-          el.style.borderBottom = "2px solid #006798";
-          el.style.borderLeft = "none";
-          el.style.marginBottom = "0";
-
-          const badge = el.querySelector("span");
-          if (badge) {
-            (badge as HTMLElement).style.backgroundColor = "#ffffff";
-            (badge as HTMLElement).style.border = "1px solid rgba(0, 0, 0, 0.2)";
-            (badge as HTMLElement).style.color = "rgba(0, 0, 0, 0.54)";
-          }
-        } else {
-          el.style.backgroundColor = "transparent";
-          el.style.color = "#006798";
-          el.style.borderTop = "none";
-          el.style.borderRight = "none";
-          el.style.borderBottom = "2px solid transparent";
-          el.style.borderLeft = "none";
-
-          const badge = el.querySelector("span");
-          if (badge) {
-            (badge as HTMLElement).style.backgroundColor = "#ffffff";
-            (badge as HTMLElement).style.border = "1px solid #006798";
-            (badge as HTMLElement).style.color = "#006798";
-          }
-        }
-      });
-    };
-
-    updateTabStyling();
-
-    const observer = new MutationObserver(updateTabStyling);
-    observer.observe(container, {
-      attributes: true,
-      attributeFilter: ["data-state"],
-      subtree: true,
-    });
-
-    return () => observer.disconnect();
-  }, []);
+  // Manual tab state
+  const [activeTab, setActiveTab] = useState<"myQueue" | "unassigned" | "active" | "archives">("myQueue");
 
   if (loading) {
     return <div className="p-8 text-center">Loading dashboard...</div>;
@@ -166,24 +111,62 @@ export function ManagerDashboardSubmissionsClient({ journalId }: ManagerDashboar
     );
   }
 
-  return (
-    <section
-      className="pkp_submission_list"
+  const TabButton = ({ value, label, count, isActive }: { value: string, label: string, count: number, isActive: boolean }) => (
+    <button
+      onClick={() => setActiveTab(value as any)}
       style={{
-        padding: 0,
-        backgroundColor: "#eaedee",
-        minHeight: "100%",
-        width: "100%",
-        maxWidth: "100%",
+        padding: '0.75rem 1.5rem',
+        fontSize: '0.875rem',
+        fontWeight: 'bold',
+        backgroundColor: isActive ? '#ffffff' : 'transparent',
+        color: isActive ? '#333333' : '#006798',
+        borderTop: isActive ? '4px solid #006798' : '4px solid transparent',
+        borderLeft: isActive ? '1px solid #e5e5e5' : '1px solid transparent',
+        borderRight: isActive ? '1px solid #e5e5e5' : '1px solid transparent',
+        borderBottom: isActive ? '1px solid #ffffff' : 'none',
+        marginBottom: '-1px',
+        borderTopLeftRadius: '4px',
+        borderTopRightRadius: '4px',
+        cursor: 'pointer',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '0.5rem'
       }}
     >
+      {label}
+      {count > 0 && (
+        <span
+          style={{
+            backgroundColor: isActive ? '#ffffff' : '#ffffff',
+            border: isActive ? '1px solid rgba(0, 0, 0, 0.2)' : '1px solid rgba(0, 0, 0, 0.2)',
+            color: isActive ? 'rgba(0, 0, 0, 0.54)' : '#006798',
+            padding: '0 0.25rem',
+            borderRadius: '50%',
+            minWidth: '20px',
+            height: '20px',
+            fontSize: '0.75rem',
+            fontWeight: 600,
+            lineHeight: '1',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          {count}
+        </span>
+      )}
+    </button>
+  );
+
+  return (
+    <div className="space-y-4">
       {/* Page Header: "Submissions" (OJS 3.3) */}
       <div
         className="pkp_page_header"
         style={{
-          padding: "1.5rem 2rem 0 2rem",
-          backgroundColor: "#ffffff",
-          borderBottom: "2px solid #e5e5e5",
+          padding: "0",
+          backgroundColor: "transparent",
+          borderBottom: "none",
         }}
       >
         <h1
@@ -202,159 +185,69 @@ export function ManagerDashboardSubmissionsClient({ journalId }: ManagerDashboar
       </div>
 
       {/* Tabs: My Queue, Unassigned, Active, Archive (mirroring dashboard/index.tpl) */}
-      <PkpTabs defaultValue="myQueue" className="w-full">
+      <div className="w-full">
         <div
-          ref={tabsContainerRef}
           style={{
             borderBottom: "1px solid #ddd",
-            background: "transparent",
-            padding: "0 2rem",
-            position: "relative",
+            background: "#f3f4f5", // bg-gray-100/50 equivalent
+            paddingTop: "1rem",
             display: "flex",
             justifyContent: "space-between",
             alignItems: "flex-end",
-            margin: 0,
           }}
         >
-          <div style={{ display: "flex", flex: 1, alignItems: "flex-end" }}>
-            <PkpTabsList style={{ flex: 1, borderBottom: "none", padding: 0 }}>
-              {/* My Queue */}
-              <PkpTabsTrigger value="myQueue">
-                My Queue
-                {(stats?.myQueue ?? 0) > 0 && (
-                  <span
-                    style={{
-                      marginLeft: "0.5rem",
-                      backgroundColor: "#ffffff",
-                      border: "1px solid rgba(0, 0, 0, 0.2)",
-                      color: "rgba(0, 0, 0, 0.54)",
-                      padding: "0 0.25rem",
-                      borderRadius: "50%",
-                      minWidth: "20px",
-                      height: "20px",
-                      fontSize: "0.75rem",
-                      fontWeight: 600,
-                      lineHeight: "1",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    {stats?.myQueue ?? 0}
-                  </span>
-                )}
-              </PkpTabsTrigger>
+          <div style={{ display: "flex" }}>
+            <TabButton
+              value="myQueue"
+              label="My Queue"
+              count={stats?.myQueue ?? 0}
+              isActive={activeTab === "myQueue"}
+            />
 
-              {/* Unassigned (Manager/Admin only) */}
-              {isManagerOrAdmin && (
-                <PkpTabsTrigger value="unassigned">
-                  Unassigned
-                  {(stats?.unassigned ?? 0) > 0 && (
-                    <span
-                      style={{
-                        marginLeft: "0.5rem",
-                        backgroundColor: "#ffffff",
-                        border: "1px solid rgba(0, 0, 0, 0.2)",
-                        color: "#006798",
-                        padding: "0 0.25rem",
-                        borderRadius: "50%",
-                        minWidth: "20px",
-                        height: "20px",
-                        fontSize: "0.75rem",
-                        fontWeight: 600,
-                        lineHeight: "1",
-                        display: "inline-flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                      }}
-                    >
-                      {stats?.unassigned ?? 0}
-                    </span>
-                  )}
-                </PkpTabsTrigger>
-              )}
+            {isManagerOrAdmin && (
+              <>
+                <TabButton
+                  value="unassigned"
+                  label="Unassigned"
+                  count={stats?.unassigned ?? 0}
+                  isActive={activeTab === "unassigned"}
+                />
+                <TabButton
+                  value="active"
+                  label="All Active"
+                  count={stats?.allActive ?? 0}
+                  isActive={activeTab === "active"}
+                />
+              </>
+            )}
 
-              {/* Active (All Active in our stats) */}
-              {isManagerOrAdmin && (
-                <PkpTabsTrigger value="active">
-                  All Active
-                  {(stats?.allActive ?? 0) > 0 && (
-                    <span
-                      style={{
-                        marginLeft: "0.5rem",
-                        backgroundColor: "#ffffff",
-                        border: "1px solid rgba(0, 0, 0, 0.2)",
-                        color: "#006798",
-                        padding: "0 0.25rem",
-                        borderRadius: "50%",
-                        minWidth: "20px",
-                        height: "20px",
-                        fontSize: "0.75rem",
-                        fontWeight: 600,
-                        lineHeight: "1",
-                        display: "inline-flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                      }}
-                    >
-                      {stats?.allActive ?? 0}
-                    </span>
-                  )}
-                </PkpTabsTrigger>
-              )}
-
-              {/* Archives */}
-              <PkpTabsTrigger value="archives">
-                Archives
-                {(stats?.archived ?? 0) > 0 && (
-                  <span
-                    style={{
-                      marginLeft: "0.5rem",
-                      backgroundColor: "#ffffff",
-                      border: "1px solid rgba(0, 0, 0, 0.2)",
-                      color: "#006798",
-                      padding: "0 0.25rem",
-                      borderRadius: "50%",
-                      minWidth: "20px",
-                      height: "20px",
-                      fontSize: "0.75rem",
-                      fontWeight: 600,
-                      lineHeight: "1",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    {stats?.archived ?? 0}
-                  </span>
-                )}
-              </PkpTabsTrigger>
-            </PkpTabsList>
+            <TabButton
+              value="archives"
+              label="Archives"
+              count={stats?.archived ?? 0}
+              isActive={activeTab === "archives"}
+            />
           </div>
         </div>
 
-        <div style={{ padding: "2rem" }}>
-          <PkpTabsContent value="myQueue">
+        <div style={{ padding: "1.5rem 0", backgroundColor: "#eaedee" }}>
+          {activeTab === "myQueue" && (
             <SubmissionTable submissions={myQueue} />
-          </PkpTabsContent>
-
-          {isManagerOrAdmin && (
-            <>
-              <PkpTabsContent value="unassigned">
-                <SubmissionTable submissions={unassigned} />
-              </PkpTabsContent>
-
-              <PkpTabsContent value="active">
-                <SubmissionTable submissions={active} />
-              </PkpTabsContent>
-            </>
           )}
 
-          <PkpTabsContent value="archives">
+          {isManagerOrAdmin && activeTab === "unassigned" && (
+            <SubmissionTable submissions={unassigned} />
+          )}
+
+          {isManagerOrAdmin && activeTab === "active" && (
+            <SubmissionTable submissions={active} />
+          )}
+
+          {activeTab === "archives" && (
             <SubmissionTable submissions={archived} />
-          </PkpTabsContent>
+          )}
         </div>
-      </PkpTabs>
-    </section>
+      </div>
+    </div>
   );
 }

@@ -1,9 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { toggleSitePluginAction } from "../actions";
 
@@ -20,14 +17,13 @@ export interface Plugin {
 
 interface PluginsTabClientProps {
   items: Plugin[];
+  onTogglePlugin?: (pluginId: string, enabled: boolean) => Promise<{ success: boolean; message?: string }>;
 }
 
-export default function PluginsTabClient({ items }: PluginsTabClientProps) {
+export default function PluginsTabClient({ items, onTogglePlugin }: PluginsTabClientProps) {
   const [plugins, setPlugins] = useState<Plugin[]>(items);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("all");
   const [isPending, startTransition] = useTransition();
-  const [configPlugin, setConfigPlugin] = useState<Plugin | null>(null);
+  const [expandedPlugins, setExpandedPlugins] = useState<Set<string>>(new Set());
 
   const grouped = plugins.reduce<Record<string, Plugin[]>>((acc, plugin) => {
     const key = plugin.category ?? "other";
@@ -36,289 +32,313 @@ export default function PluginsTabClient({ items }: PluginsTabClientProps) {
     return acc;
   }, {});
 
-  const categories = ["all", ...Object.keys(grouped)];
-
-  const filteredPlugins = plugins.filter((plugin) => {
-    const matchesSearch =
-      plugin.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      plugin.description.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesCategory =
-      selectedCategory === "all" || plugin.category === selectedCategory;
-    return matchesSearch && matchesCategory;
-  });
-
-  const filteredGrouped = filteredPlugins.reduce<Record<string, Plugin[]>>(
-    (acc, plugin) => {
-      const key = plugin.category ?? "other";
-      if (!acc[key]) acc[key] = [];
-      acc[key].push(plugin);
-      return acc;
-    },
-    {}
-  );
-
   const handleTogglePlugin = async (pluginId: string, enabled: boolean) => {
     startTransition(async () => {
       try {
-        const formData = new FormData();
-        formData.append("plugin_id", pluginId);
-        formData.append("enabled", String(enabled));
-
-        const result = await toggleSitePluginAction(formData);
+        let result;
+        if (onTogglePlugin) {
+          result = await onTogglePlugin(pluginId, enabled);
+        } else {
+          const formData = new FormData();
+          formData.append("plugin_id", pluginId);
+          formData.append("enabled", String(enabled));
+          result = await toggleSitePluginAction(formData);
+        }
 
         if (result.success) {
           setPlugins((prev) =>
             prev.map((p) => (p.id === pluginId ? { ...p, enabled } : p))
           );
-          toast.success(`Plugin ${enabled ? "diaktifkan" : "dinonaktifkan"}`);
+          toast.success(`Plugin ${enabled ? "enabled" : "disabled"}`);
         } else {
-          toast.error(result.message || "Gagal mengubah status plugin");
+          toast.error(result.message || "Failed to toggle plugin");
         }
       } catch (error) {
-        toast.error("Terjadi kesalahan saat mengubah status plugin");
+        toast.error("Error toggling plugin");
       }
     });
   };
 
-  const handleInstallPlugin = () => {
-    toast.info("Fitur instalasi plugin akan segera tersedia");
+  const toggleExpanded = (pluginId: string) => {
+    setExpandedPlugins((prev) => {
+      const newSet = new Set(prev);
+      if (newSet.has(pluginId)) {
+        newSet.delete(pluginId);
+      } else {
+        newSet.add(pluginId);
+      }
+      return newSet;
+    });
   };
 
-  const handleUninstallPlugin = (plugin: Plugin) => {
-    if (confirm(`Apakah Anda yakin ingin menghapus plugin "${plugin.name}"?`)) {
-      toast.info("Fitur penghapusan plugin akan segera tersedia");
-    }
-  };
-
-  const handleConfigurePlugin = (plugin: Plugin) => {
-    setConfigPlugin(plugin);
-  };
-
-  const handleSaveConfiguration = async (
-    pluginId: string,
-    config: Record<string, any>
-  ) => {
-    try {
-      toast.success("Konfigurasi plugin disimpan");
-      setConfigPlugin(null);
-    } catch (error) {
-      toast.error("Gagal menyimpan konfigurasi");
+  const handlePluginAction = (plugin: Plugin, action: string) => {
+    switch (action) {
+      case 'settings':
+        toast.info(`Opening settings for ${plugin.name}`);
+        break;
+      case 'delete':
+        if (confirm(`Are you sure you want to delete ${plugin.name}?`)) {
+          toast.info(`Deleting ${plugin.name}...`);
+        }
+        break;
+      case 'upgrade':
+        toast.info(`Checking for updates for ${plugin.name}...`);
+        break;
     }
   };
 
   return (
-    <div className="space-y-6">
-      {/* Search and Filter Controls */}
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div className="flex flex-1 gap-4">
-          <div className="flex-1 max-w-md">
-            <Input
-              placeholder="Cari plugin..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full"
-            />
-          </div>
-          <select
-            value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
-            className="h-11 rounded-md border border-gray-300 bg-white px-3 text-gray-900 shadow-inner focus-visible:border-[#006798] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#006798]/20"
-          >
-            {categories.map((category) => (
-              <option key={category} value={category}>
-                {getPluginCategoryLabel(category)}
-              </option>
-            ))}
-          </select>
+    <div>
+      {/* Header Section */}
+      <div style={{
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: '1.5rem'
+      }}>
+        <h2 style={{
+          fontSize: '1.125rem',
+          fontWeight: 700,
+          color: '#000',
+          margin: 0
+        }}>
+          Plugins
+        </h2>
+        <div style={{ display: 'flex', gap: '0.75rem' }}>
+          <button style={{
+            fontSize: '0.875rem',
+            fontWeight: 400,
+            padding: '0.5rem 1rem',
+            backgroundColor: '#fff',
+            color: '#007ab2',
+            border: '1px solid #007ab2',
+            borderRadius: '3px',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.5rem'
+          }}>
+            🔍 Search
+          </button>
+          <button style={{
+            fontSize: '0.875rem',
+            fontWeight: 400,
+            padding: '0.5rem 1rem',
+            backgroundColor: '#007ab2',
+            color: '#fff',
+            border: 'none',
+            borderRadius: '3px',
+            cursor: 'pointer'
+          }}>
+            Upload A New Plugin
+          </button>
         </div>
-        <Button onClick={handleInstallPlugin} variant="primary">
-          Install Plugin Baru
-        </Button>
+      </div>
+
+      {/* Table Header */}
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: '40px 1fr 2fr 100px',
+        padding: '0.75rem 1rem',
+        backgroundColor: '#f5f5f5',
+        borderTop: '1px solid #ddd',
+        borderBottom: '1px solid #ddd',
+        fontSize: '0.875rem',
+        fontWeight: 600,
+        color: '#333',
+        marginBottom: '1rem'
+      }}>
+        <div></div>
+        <div>Name</div>
+        <div>Description</div>
+        <div style={{ textAlign: 'center' }}>Enabled</div>
       </div>
 
       {/* Plugin Categories */}
-      {Object.entries(filteredGrouped).map(([category, categoryPlugins]) => (
-        <div key={category} className="space-y-4">
-          <div className="border-b border-gray-200 pb-2">
-            <h3 className="text-lg font-semibold text-gray-900">
-              {getPluginCategoryLabel(category)}
-            </h3>
-            <p className="text-sm text-gray-600">
-              {categoryPlugins.length} plugin
-            </p>
+      {Object.entries(grouped).map(([category, categoryPlugins]) => (
+        <div key={category} style={{ marginBottom: '1.5rem' }}>
+          {/* Category Header */}
+          <div style={{
+            backgroundColor: '#e8e8e8',
+            padding: '0.5rem 1rem',
+            fontSize: '0.875rem',
+            fontWeight: 600,
+            color: '#000',
+            borderTop: '1px solid #ddd',
+            borderBottom: '1px solid #ddd',
+            marginBottom: '0'
+          }}>
+            {getPluginCategoryLabel(category)} ({categoryPlugins.length})
           </div>
 
-          <div className="space-y-4">
-            {categoryPlugins.map((plugin) => (
-              <div
-                key={plugin.id}
-                className="flex flex-col gap-4 rounded-md border border-[var(--border)] bg-[var(--surface-muted)] p-4 md:flex-row md:items-center md:justify-between"
-              >
-                <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-2">
-                    <h3 className="font-semibold text-gray-900">{plugin.name}</h3>
-                    {plugin.version && (
-                      <span className="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded">
-                        v{plugin.version}
-                      </span>
-                    )}
-                    {plugin.enabled && (
-                      <span className="text-xs text-green-700 bg-green-100 px-2 py-1 rounded">
-                        Aktif
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-gray-600 mb-2">{plugin.description}</p>
-                  {plugin.author && (
-                    <p className="text-xs text-gray-500">
-                      Oleh {plugin.author}
-                    </p>
-                  )}
+          {/* Plugins List */}
+          {categoryPlugins.map((plugin) => (
+            <div key={plugin.id}>
+              {/* Plugin Row */}
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: '40px 1fr 2fr 100px',
+                padding: '0.75rem 1rem',
+                borderBottom: '1px solid #f0f0f0',
+                alignItems: 'start',
+                backgroundColor: '#fff'
+              }}>
+                {/* Expand Arrow */}
+                <button
+                  onClick={() => toggleExpanded(plugin.id)}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    cursor: 'pointer',
+                    padding: 0,
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    justifyContent: 'flex-start',
+                    marginTop: '2px'
+                  }}
+                >
+                  <span style={{
+                    fontSize: '0.625rem',
+                    color: '#007ab2',
+                    display: 'inline-block',
+                    transform: expandedPlugins.has(plugin.id) ? 'rotate(90deg)' : 'rotate(0deg)',
+                    transition: 'transform 0.2s'
+                  }}>
+                    ▶
+                  </span>
+                </button>
+
+                {/* Plugin Name */}
+                <div style={{
+                  fontSize: '0.875rem',
+                  color: '#000',
+                  fontWeight: 400,
+                  lineHeight: 1.4
+                }}>
+                  {plugin.name}
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <label className="flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={plugin.enabled}
-                      onChange={(e) =>
-                        handleTogglePlugin(plugin.id, e.target.checked)
-                      }
-                      disabled={isPending}
-                      className="h-4 w-4 rounded border border-[var(--border)]"
-                    />
-                    Aktif
-                  </label>
+                {/* Plugin Description */}
+                <div style={{
+                  fontSize: '0.875rem',
+                  color: '#333',
+                  lineHeight: 1.4
+                }}>
+                  {plugin.description}
+                </div>
 
-                  {plugin.configurable && (
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => handleConfigurePlugin(plugin)}
-                    >
-                      Konfigurasi
-                    </Button>
-                  )}
-
-                  <Button
-                    size="sm"
-                    variant="danger"
-                    onClick={() => handleUninstallPlugin(plugin)}
-                  >
-                    Hapus
-                  </Button>
+                {/* Enabled Checkbox */}
+                <div style={{
+                  display: 'flex',
+                  justifyContent: 'center',
+                  alignItems: 'flex-start',
+                  paddingTop: '2px'
+                }}>
+                  <input
+                    type="checkbox"
+                    checked={plugin.enabled}
+                    onChange={(e) => handleTogglePlugin(plugin.id, e.target.checked)}
+                    disabled={isPending}
+                    style={{
+                      width: '16px',
+                      height: '16px',
+                      cursor: 'pointer',
+                      margin: 0
+                    }}
+                  />
                 </div>
               </div>
-            ))}
-          </div>
+
+              {/* Expanded Menu */}
+              {expandedPlugins.has(plugin.id) && (
+                <div style={{
+                  backgroundColor: '#fafafa',
+                  borderBottom: '1px solid #f0f0f0',
+                  padding: '0.75rem 1rem 0.75rem 3rem'
+                }}>
+                  <div style={{
+                    display: 'flex',
+                    gap: '1.5rem',
+                    fontSize: '0.875rem'
+                  }}>
+                    <button
+                      onClick={() => handlePluginAction(plugin, 'settings')}
+                      style={{
+                        color: '#007ab2',
+                        textDecoration: 'underline',
+                        background: 'none',
+                        border: 'none',
+                        cursor: 'pointer',
+                        padding: 0,
+                        fontSize: '0.875rem'
+                      }}
+                    >
+                      Settings
+                    </button>
+                    <button
+                      onClick={() => handlePluginAction(plugin, 'delete')}
+                      style={{
+                        color: '#007ab2',
+                        textDecoration: 'underline',
+                        background: 'none',
+                        border: 'none',
+                        cursor: 'pointer',
+                        padding: 0,
+                        fontSize: '0.875rem'
+                      }}
+                    >
+                      Delete
+                    </button>
+                    <button
+                      onClick={() => handlePluginAction(plugin, 'upgrade')}
+                      style={{
+                        color: '#007ab2',
+                        textDecoration: 'underline',
+                        background: 'none',
+                        border: 'none',
+                        cursor: 'pointer',
+                        padding: 0,
+                        fontSize: '0.875rem'
+                      }}
+                    >
+                      Upgrade
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
         </div>
       ))}
 
-      {Object.keys(filteredGrouped).length === 0 && (
-        <div className="text-center py-12">
-          <p className="text-gray-500">Tidak ada plugin yang ditemukan</p>
+      {plugins.length === 0 && (
+        <div style={{
+          textAlign: 'center',
+          padding: '3rem',
+          color: '#999',
+          fontStyle: 'italic',
+          fontSize: '0.875rem'
+        }}>
+          No plugins found
         </div>
       )}
-
-      {/* Configuration Modal */}
-      {configPlugin && (
-        <PluginConfigModal
-          plugin={configPlugin}
-          onSave={handleSaveConfiguration}
-          onClose={() => setConfigPlugin(null)}
-        />
-      )}
-    </div>
-  );
-}
-
-function PluginConfigModal({
-  plugin,
-  onSave,
-  onClose,
-}: {
-  plugin: Plugin;
-  onSave: (pluginId: string, config: Record<string, any>) => void;
-  onClose: () => void;
-}) {
-  const [config, setConfig] = useState<Record<string, any>>({});
-  const [isSaving, setIsSaving] = useState(false);
-
-  const handleSave = async () => {
-    setIsSaving(true);
-    try {
-      await onSave(plugin.id, config);
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
-        <div className="flex justify-between items-center mb-4">
-          <h3 className="text-lg font-semibold">Konfigurasi {plugin.name}</h3>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600"
-          >
-            ✕
-          </button>
-        </div>
-
-        <div className="space-y-4">
-          <p className="text-sm text-gray-600 mb-4">
-            Konfigurasi plugin sesuai kebutuhan Anda.
-          </p>
-
-          <div>
-            <Label htmlFor="setting1">Setting 1</Label>
-            <Input
-              id="setting1"
-              placeholder="Masukkan nilai setting"
-              onChange={(e) =>
-                setConfig((prev) => ({ ...prev, setting1: e.target.value }))
-              }
-              className="mt-1"
-            />
-          </div>
-
-          <div>
-            <Label htmlFor="setting2">Setting 2</Label>
-            <Input
-              id="setting2"
-              placeholder="Masukkan nilai setting"
-              onChange={(e) =>
-                setConfig((prev) => ({ ...prev, setting2: e.target.value }))
-              }
-              className="mt-1"
-            />
-          </div>
-        </div>
-
-        <div className="flex justify-end gap-2 mt-6">
-          <Button variant="secondary" onClick={onClose}>
-            Batal
-          </Button>
-          <Button onClick={handleSave} disabled={isSaving}>
-            {isSaving ? "Menyimpan..." : "Simpan"}
-          </Button>
-        </div>
-      </div>
     </div>
   );
 }
 
 function getPluginCategoryLabel(category: string) {
   const labels: Record<string, string> = {
-    all: "Semua Kategori",
-    generic: "Plugin Umum",
-    importexport: "Import/Export",
-    metadata: "Metadata",
-    reports: "Laporan & Alat",
-    other: "Lainnya",
+    generic: "Generic Plugins",
+    importexport: "Import/Export Plugins",
+    metadata: "Metadata Plugins",
+    "oai-metadata": "OAI Metadata Format Plugins",
+    reports: "Report Plugins",
+    blocks: "Block Plugins",
+    gateway: "Gateway Plugins",
+    authorization: "Authorization Plugins",
+    payment: "Payment Plugins",
+    pubid: "Public Identifier Plugins",
+    theme: "Theme Plugins",
   };
-  return (
-    labels[category] ?? category.replace(/(^|\s)\w/g, (c) => c.toUpperCase())
-  );
+  return labels[category] ?? category.replace(/(^|\s)\w/g, (c) => c.toUpperCase());
 }

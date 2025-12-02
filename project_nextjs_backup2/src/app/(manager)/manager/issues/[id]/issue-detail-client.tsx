@@ -178,7 +178,7 @@ export function IssueDetailClient({ issue, assignedSubmissions, availableSubmiss
                 </div>
                 <div className="flex items-center gap-3">
                     {issue.published ? (
-                        <PkpButton variant="destructive" onClick={handleUnpublish} disabled={loading}>
+                        <PkpButton variant="warnable" onClick={handleUnpublish} disabled={loading}>
                             <Lock className="h-4 w-4 mr-2" />
                             Unpublish Issue
                         </PkpButton>
@@ -191,7 +191,7 @@ export function IssueDetailClient({ issue, assignedSubmissions, availableSubmiss
                 </div>
             </div>
 
-            <PkpTabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+            <PkpTabs defaultValue={activeTab} value={activeTab} onValueChange={setActiveTab} className="w-full">
                 <PkpTabsList>
                     <PkpTabsTrigger value="data">Issue Data</PkpTabsTrigger>
                     <PkpTabsTrigger value="toc">Table of Contents</PkpTabsTrigger>

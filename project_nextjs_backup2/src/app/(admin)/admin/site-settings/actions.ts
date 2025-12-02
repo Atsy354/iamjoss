@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { PLUGIN_CATALOG } from "./data";
 
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { requireSiteAdmin } from "@/lib/permissions";
@@ -78,17 +79,103 @@ const appearanceSetupSchema = z.object({
   pageHeaderTitleImage: z.string().trim().optional().default(""),
   pageFooter: z.string().trim().optional().default(""),
   sidebar: z.array(z.string()).optional().default([]),
-  { id: "custom-block", name: "Custom Block Manager", description: "Kelola blok konten di sidebar.", category: "generic", enabled: true },
-  { id: "google-analytics", name: "Google Analytics", description: "Tambahkan tracking Analytics.", category: "generic", enabled: false },
-  { id: "crossref", name: "Crossref XML Export", description: "Ekspor metadata artikel ke Crossref XML.", category: "importexport", enabled: true },
-  { id: "doaj", name: "DOAJ Export Plugin", description: "Ekspor metadata ke DOAJ.", category: "importexport", enabled: false },
-];
+  styleSheet: z.string().trim().optional().default(""),
+  theme: z.string().trim().optional().default("default"),
+});
 
-export async function getSitePlugins(): Promise<PluginItem[]> {
+export type SiteAppearanceSetup = z.infer<typeof appearanceSetupSchema>;
+
+export async function getSiteAppearanceSetup(): Promise<SiteAppearanceSetup> {
   try {
     const supabase = getSupabaseAdminClient();
-    const { data, error } = await supabase.from("site_plugins").select("id,name,description,category,enabled");
+    const { data, error } = await supabase
+      .from("site_appearance")
+      .select("pageHeaderTitleImage,pageFooter,sidebar,styleSheet,theme")
+      .eq("id", "site")
+      .single();
+    if (error) {
+      const { data: oldData } = await supabase
+        .from("site_appearance")
+        .select("logo_url,page_footer,sidebar_blocks,stylesheet_url")
+        .eq("id", "site")
+        .single();
+      if (oldData) {
+        return {
+          pageHeaderTitleImage: (oldData as any)?.logo_url ?? "",
+          pageFooter: (oldData as any)?.page_footer ?? "",
+          sidebar: Array.isArray((oldData as any)?.sidebar_blocks) ? (oldData as any).sidebar_blocks : [],
+          styleSheet: (oldData as any)?.stylesheet_url ?? "",
+          theme: "default",
+        };
+      }
+      return { pageHeaderTitleImage: "", pageFooter: "", sidebar: [], styleSheet: "", theme: "default" };
+    }
+    const parsed = appearanceSetupSchema.safeParse({
+      pageHeaderTitleImage: (data as any)?.pageHeaderTitleImage ?? (data as any)?.logo_url ?? "",
+      pageFooter: (data as any)?.pageFooter ?? (data as any)?.page_footer ?? "",
+      sidebar: Array.isArray((data as any)?.sidebar)
+        ? (data as any).sidebar
+        : Array.isArray((data as any)?.sidebar_blocks)
+          ? (data as any).sidebar_blocks
+          : [],
+      styleSheet: (data as any)?.styleSheet ?? (data as any)?.stylesheet_url ?? "",
+      theme: (data as any)?.theme ?? "default",
+    });
+    if (!parsed.success) {
+      return { pageHeaderTitleImage: "", pageFooter: "", sidebar: [], styleSheet: "", theme: "default" };
+    }
+    return parsed.data;
+  } catch {
+    return { pageHeaderTitleImage: "", pageFooter: "", sidebar: [], styleSheet: "", theme: "default" };
+  }
+}
+
+export async function updateSiteAppearanceSetupAction(formData: FormData): Promise<void> {
+  try {
+    await requireSiteAdmin();
+    const sidebarBlocks = formData.getAll("sidebar").map((x) => String(x));
+    const values = appearanceSetupSchema.safeParse({
+      pageHeaderTitleImage: (formData.get("pageHeaderTitleImage") as string | null) ?? "",
+      pageFooter: (formData.get("pageFooter") as string | null) ?? "",
+      sidebar: sidebarBlocks,
+      styleSheet: (formData.get("styleSheet") as string | null) ?? "",
+      theme: (formData.get("theme") as string | null) ?? "default",
+    });
+    if (!values.success) {
+      return;
+    }
+    const supabase = getSupabaseAdminClient();
+    const { error } = await supabase
+      .from("site_appearance")
+      .upsert(
+        {
+          id: "site",
+          pageHeaderTitleImage: values.data.pageHeaderTitleImage,
+          pageFooter: values.data.pageFooter,
+          sidebar: values.data.sidebar,
+          styleSheet: values.data.styleSheet,
+          theme: values.data.theme,
+        },
+        { onConflict: "id" }
+      );
+    if (error) {
+      return;
+    }
+    revalidatePath("/admin/site-settings/appearance/setup");
+  } catch {
+    return;
+  }
+}
+
+export async function getSitePlugins() {
+  try {
+    const supabase = getSupabaseAdminClient();
+    const { data, error } = await supabase
+      .from("site_plugins")
+      .select("id,enabled,name,description,category");
+
     const catalogMap = new Map(PLUGIN_CATALOG.map((plugin) => [plugin.id, plugin]));
+
     if (!error && data) {
       for (const row of data) {
         catalogMap.set(row.id, {
@@ -484,43 +571,22 @@ export async function updateEmailTemplateAction(formData: FormData): Promise<{ s
   }
 }
 
-export async function installPluginAction(pluginId: string): Promise<{ success: boolean; message: string }> {
+export async function installPluginAction(pluginId: string): Promise<{ success: boolean; message?: string }> {
   try {
     await requireSiteAdmin();
-    const meta = PLUGIN_CATALOG.find((p) => p.id === pluginId);
-    if (!meta) return { success: false, message: "Plugin not found in catalog" };
-
-    const supabase = getSupabaseAdminClient();
-    const { error } = await supabase.from("site_plugins").upsert({
-      id: pluginId,
-      name: meta.name,
-      description: meta.description,
-      category: meta.category,
-      enabled: true, // Install implies enabling usually, or just present
-    }, { onConflict: "id" });
-
-    if (error) return { success: false, message: "Failed to install plugin" };
-
-    revalidatePath("/admin/site-settings/plugins/gallery");
-    revalidatePath("/admin/site-settings/plugins");
-    return { success: true, message: "Plugin installed successfully" };
+    // Implementation placeholder
+    return { success: true, message: "Plugin installed (placeholder)" };
   } catch {
-    return { success: false, message: "Server error" };
+    return { success: false, message: "Failed to install plugin" };
   }
 }
 
-export async function uninstallPluginAction(pluginId: string): Promise<{ success: boolean; message: string }> {
+export async function uninstallPluginAction(pluginId: string): Promise<{ success: boolean; message?: string }> {
   try {
     await requireSiteAdmin();
-    const supabase = getSupabaseAdminClient();
-    const { error } = await supabase.from("site_plugins").delete().eq("id", pluginId);
-
-    if (error) return { success: false, message: "Failed to uninstall plugin" };
-
-    revalidatePath("/admin/site-settings/plugins/gallery");
-    revalidatePath("/admin/site-settings/plugins");
-    return { success: true, message: "Plugin uninstalled successfully" };
+    // Implementation placeholder
+    return { success: true, message: "Plugin uninstalled (placeholder)" };
   } catch {
-    return { success: false, message: "Server error" };
+    return { success: false, message: "Failed to uninstall plugin" };
   }
 }

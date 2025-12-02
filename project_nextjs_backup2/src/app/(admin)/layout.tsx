@@ -203,7 +203,7 @@ export default function AdminLayout({
                   onClick={() => router.push('/admin/profile')}
                   icon={<User className="h-4 w-4" />}
                 >
-                  {t('Edit Profile') || 'Edit Profile'}
+                  Edit Profil
                 </DropdownItem>
                 <DropdownItem
                   onClick={async () => {
@@ -212,7 +212,7 @@ export default function AdminLayout({
                   }}
                   icon={<LogOut className="h-4 w-4" />}
                 >
-                  {t('admin.logout')}
+                  Logout
                 </DropdownItem>
               </DropdownSection>
             </Dropdown>

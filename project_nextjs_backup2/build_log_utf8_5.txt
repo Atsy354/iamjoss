@@ -1,0 +1,33 @@
+
+> ojs-nextjs@0.1.0 build
+> next build
+
+[baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+ ⚠ Warning: Next.js inferred your workspace root, but it may not be correct.
+ We detected multiple lockfiles and selected the directory of D:\iamjos291125\package-lock.json as the root directory.
+ To silence this warning, set `turbopack.root` in your Next.js config, or consider removing one of the lockfiles if it's not needed.
+   See https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopack#root-directory for more information.
+ Detected additional lockfiles: 
+   * D:\iamjos291125\project_nextjs_backup2\package-lock.json
+
+   ▲ Next.js 16.0.1 (Turbopack)
+   - Environments: .env.local
+
+ ⚠ The "middleware" file convention is deprecated. Please use "proxy" instead. Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
+   Creating an optimized production build ...
+[baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+ ✓ Compiled successfully in 18.0s
+   Running TypeScript ...
+Failed to compile.
+
+./src/app/(manager)/manager/issues/[id]/issue-detail-client.tsx:194:14
+Type error: Property 'defaultValue' is missing in type '{ children: Element[]; value: string; onValueChange: Dispatch<SetStateAction<string>>; className: string; }' but required in type 'PkpTabsProps'.
+
+[0m [90m 192 |[39m             [33m<[39m[33m/[39m[33mdiv[39m[33m>[39m
+ [90m 193 |[39m
+[31m[1m>[22m[39m[90m 194 |[39m             [33m<[39m[33mPkpTabs[39m value[33m=[39m{activeTab} onValueChange[33m=[39m{setActiveTab} className[33m=[39m[32m"w-full"[39m[33m>[39m
+ [90m     |[39m              [31m[1m^[22m[39m
+ [90m 195 |[39m                 [33m<[39m[33mPkpTabsList[39m[33m>[39m
+ [90m 196 |[39m                     [33m<[39m[33mPkpTabsTrigger[39m value[33m=[39m[32m"data"[39m[33m>[39m[33mIssue[39m [33mData[39m[33m<[39m[33m/[39m[33mPkpTabsTrigger[39m[33m>[39m
+ [90m 197 |[39m                     [33m<[39m[33mPkpTabsTrigger[39m value[33m=[39m[32m"toc"[39m[33m>[39m[33mTable[39m [36mof[39m [33mContents[39m[33m<[39m[33m/[39m[33mPkpTabsTrigger[39m[33m>[39m[0m
+Next.js build worker exited with code: 1 and signal: null
