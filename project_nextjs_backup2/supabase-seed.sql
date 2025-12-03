@@ -458,7 +458,7 @@ DECLARE
 BEGIN
   -- Journal pertama
   INSERT INTO journals (path, enabled, primary_locale, seq)
-  SELECT 'demo-journal-1', 1, 'en_US', 1
+  SELECT 'demo-journal-1', true, 'en_US', 1
   WHERE NOT EXISTS (SELECT 1 FROM journals WHERE path = 'demo-journal-1')
   RETURNING id INTO j1_id;
 
@@ -477,7 +477,7 @@ BEGIN
 
   -- Journal kedua
   INSERT INTO journals (path, enabled, primary_locale, seq)
-  SELECT 'demo-journal-2', 1, 'en_US', 2
+  SELECT 'demo-journal-2', true, 'en_US', 2
   WHERE NOT EXISTS (SELECT 1 FROM journals WHERE path = 'demo-journal-2')
   RETURNING id INTO j2_id;
 

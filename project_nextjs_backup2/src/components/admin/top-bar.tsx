@@ -25,6 +25,8 @@ export function TopBar() {
   const [showLogo, setShowLogo] = useState<boolean>(false);
   const [headerBg, setHeaderBg] = useState<string>("#1e40af"); // Warna biru OJS
 
+  const [siteName, setSiteName] = useState<string | null>(null);
+
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
       setUser(user);
@@ -75,7 +77,7 @@ export function TopBar() {
       try {
         const { data: s } = await supabase
           .from("site_settings")
-          .select("logo_url")
+          .select("logo_url, site_name")
           .eq("id", "site")
           .single();
         const { data: a } = await supabase
@@ -84,9 +86,11 @@ export function TopBar() {
           .eq("id", "site")
           .single();
         const lu = (s as { logo_url?: string } | null)?.logo_url ?? null;
+        const sn = (s as { site_name?: string } | null)?.site_name ?? null;
         const sl = Boolean((a as { show_logo?: boolean } | null)?.show_logo);
         const hb = (a as { header_bg?: string } | null)?.header_bg ?? "#1e40af";
         setLogoUrl(lu && lu.length ? lu : null);
+        setSiteName(sn);
         setShowLogo(sl);
         setHeaderBg(hb && hb.length ? hb : "#1e40af"); // Default warna biru OJS
       } catch { }
@@ -112,7 +116,7 @@ export function TopBar() {
               href="/admin/dashboard"
               className="text-lg font-semibold text-white hover:text-white/80"
               style={{ color: "#ffffff" }}>
-              Open Journal Systems
+              {siteName || "Open Journal Systems"}
             </Link>
           )}
         </div>

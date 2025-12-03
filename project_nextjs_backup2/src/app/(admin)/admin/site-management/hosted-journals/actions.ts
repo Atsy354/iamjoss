@@ -29,7 +29,7 @@ const journalSchema = z.object({
   isPublic: z.boolean().optional().default(false),
 });
 
-type Result = { success: boolean; message?: string; journalId?: string };
+type Result = { success: boolean; message?: string; journalId?: string; data?: any };
 
 function revalidateHostedJournals() {
   revalidatePath("/admin/site-management/hosted-journals");
@@ -86,6 +86,29 @@ export async function createJournalAction(input: z.infer<typeof journalSchema>):
 
   revalidateHostedJournals();
   return { success: true, journalId: newJournalId };
+}
+
+export async function deleteJournalAction(journalId: string): Promise<Result> {
+  try {
+    await requireSiteAdmin();
+    const supabase = getSupabaseAdminClient();
+
+    const { error } = await supabase
+      .from("journals")
+      .delete()
+      .eq("id", journalId);
+
+    if (error) {
+      console.error("Delete Journal Error:", error);
+      return { success: false, message: "Gagal menghapus jurnal. Pastikan tidak ada data terkait yang mencegah penghapusan." };
+    }
+
+    revalidateHostedJournals();
+    return { success: true };
+  } catch (error: any) {
+    console.error("Delete Journal Error:", error);
+    return { success: false, message: error?.message || "Terjadi kesalahan saat menghapus jurnal." };
+  }
 }
 
 // ... existing code ...
@@ -335,6 +358,164 @@ export async function updateJournalAction(input: {
   revalidateHostedJournals();
   return { success: true };
 }
+
+export async function getJournalSettingsAction(journalId: string) {
+  const supabase = getSupabaseAdminClient();
+
+  // Ensure we always fetch fresh data
+  try {
+    const { unstable_noStore } = await import('next/cache');
+    unstable_noStore();
+  } catch (e) {
+    // Ignore if not available
+  }
+
+  // Get journal basic info
+  const { data: journal, error: journalError } = await supabase
+    .from("journals")
+    .select("*")
+    .eq("id", journalId)
+    .single();
+
+  console.log("getJournalSettingsAction fetched:", journal);
+
+  if (journalError) {
+    console.error("Error fetching journal:", journalError);
+    return { success: false, message: "Journal not found" };
+  }
+
+  // Get settings
+  const { data: settings, error: settingsError } = await supabase
+    .from("journal_settings")
+    .select("setting_name, setting_value")
+    .eq("journal_id", journalId);
+
+  if (settingsError) {
+    console.error("Error fetching settings:", settingsError);
+    return { success: false, message: "Settings not found" };
+  }
+
+  // Transform settings to object
+  const settingsMap: Record<string, string> = {};
+  settings.forEach((s: any) => {
+    settingsMap[s.setting_name] = s.setting_value;
+  });
+
+  return {
+    success: true,
+    data: {
+      ...settingsMap,
+      ...journal
+    }
+  };
+}
+
+export async function saveJournalSettingsAction(input: {
+  journalId: string;
+  name: string;
+  description: string;
+  path: string;
+  enabled: boolean;
+  initials: string;
+  abbreviation: string;
+  contactName: string;
+  contactEmail: string;
+  contactPhone: string;
+  contactAffiliation: string;
+  supportName: string;
+  supportEmail: string;
+  supportPhone: string;
+  searchDescription: string;
+  customTags: string;
+  disableBulkEmails: string[];
+  theme: string;
+  typography: string;
+  headerColor: string;
+  showJournalSummary: boolean;
+  showHeaderBackground: boolean;
+  primaryLocale: string;
+  locales: any[];
+}): Promise<Result> {
+  try {
+    await requireSiteAdmin();
+    const supabase = getSupabaseAdminClient();
+
+    // Use atomic RPC function
+    const { data: updatedJournal, error: rpcError } = await supabase.rpc('admin_update_journal', {
+      p_journal_id: input.journalId,
+      p_name: input.name,
+      p_description: input.description,
+      p_path: input.path,
+      p_enabled: input.enabled,
+      p_settings: [
+        { setting_name: "name", setting_value: input.name },
+        { setting_name: "description", setting_value: input.description },
+        { setting_name: "initials", setting_value: input.initials },
+        { setting_name: "abbreviation", setting_value: input.abbreviation },
+        { setting_name: "contactName", setting_value: input.contactName },
+        { setting_name: "contactEmail", setting_value: input.contactEmail },
+        { setting_name: "contactPhone", setting_value: input.contactPhone },
+        { setting_name: "contactAffiliation", setting_value: input.contactAffiliation },
+        { setting_name: "supportName", setting_value: input.supportName },
+        { setting_name: "supportEmail", setting_value: input.supportEmail },
+        { setting_name: "supportPhone", setting_value: input.supportPhone },
+        { setting_name: "searchDescription", setting_value: input.searchDescription },
+        { setting_name: "customTags", setting_value: input.customTags },
+        { setting_name: "disableBulkEmails", setting_value: JSON.stringify(input.disableBulkEmails) },
+        { setting_name: "theme", setting_value: input.theme },
+        { setting_name: "typography", setting_value: input.typography },
+        { setting_name: "headerColor", setting_value: input.headerColor },
+        { setting_name: "showJournalSummary", setting_value: String(input.showJournalSummary) },
+        { setting_name: "showHeaderBackground", setting_value: String(input.showHeaderBackground) },
+        { setting_name: "primaryLocale", setting_value: input.primaryLocale },
+        { setting_name: "locales", setting_value: JSON.stringify(input.locales) },
+      ]
+    });
+
+    if (rpcError) {
+      console.error("RPC Error updating journal:", rpcError);
+      throw rpcError;
+    }
+
+    console.log("Journal updated successfully via RPC:", updatedJournal);
+
+    revalidateHostedJournals();
+    revalidatePath(`/admin/journals/${input.journalId}/settings/wizard`);
+
+    return {
+      success: true,
+      data: {
+        name: input.name,
+        description: input.description,
+        path: input.path,
+        enabled: input.enabled,
+        initials: input.initials,
+        abbreviation: input.abbreviation,
+        contactName: input.contactName,
+        contactEmail: input.contactEmail,
+        contactPhone: input.contactPhone,
+        contactAffiliation: input.contactAffiliation,
+        supportName: input.supportName,
+        supportEmail: input.supportEmail,
+        supportPhone: input.supportPhone,
+        searchDescription: input.searchDescription,
+        customTags: input.customTags,
+        disableBulkEmails: JSON.stringify(input.disableBulkEmails),
+        theme: input.theme,
+        typography: input.typography,
+        headerColor: input.headerColor,
+        showJournalSummary: String(input.showJournalSummary),
+        showHeaderBackground: String(input.showHeaderBackground),
+        primaryLocale: input.primaryLocale,
+        locales: JSON.stringify(input.locales),
+      }
+    };
+  } catch (error: any) {
+    console.error("Save Settings Error:", error);
+    return { success: false, message: error?.message || "Failed to save settings" };
+  }
+}
+
 
 // SETUP JOURNAL ACTION (Wizard Completion)
 export async function setupJournalAction(input: {

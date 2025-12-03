@@ -16,7 +16,9 @@ import {
     getSectionsAction,
     getJournalUsersAction,
     getJournalPlugins,
-    toggleJournalPlugin
+    toggleJournalPlugin,
+    getJournalSettingsAction,
+    saveJournalSettingsAction
 } from "@/app/(admin)/admin/site-management/hosted-journals/actions";
 import PluginsTabClient, { Plugin } from "@/app/(admin)/admin/site-settings/tabs/PluginsTabClient";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -89,6 +91,42 @@ export function JournalSettingsWizard({ journalId, initialData }: JournalSetting
     const pathPrefix = typeof window !== 'undefined' ? `${window.location.origin}/index.php/` : '.../index.php/';
 
     // Data Fetching
+    const fetchSettings = useCallback(async () => {
+        setLoading(true);
+        const result = await getJournalSettingsAction(journalId);
+        if (result.success && result.data) {
+            const data = result.data;
+            setFormData(prev => ({
+                ...prev,
+                title: data.name || prev.title,
+                description: data.description || prev.description,
+                path: data.path || prev.path,
+                isPublic: data.enabled ?? prev.isPublic,
+                initials: data.initials || prev.initials,
+                abbreviation: data.abbreviation || prev.abbreviation,
+                contactName: data.contactName || prev.contactName,
+                contactEmail: data.contactEmail || prev.contactEmail,
+                contactPhone: data.contactPhone || prev.contactPhone,
+                contactAffiliation: data.contactAffiliation || prev.contactAffiliation,
+                supportName: data.supportName || prev.supportName,
+                supportEmail: data.supportEmail || prev.supportEmail,
+                supportPhone: data.supportPhone || prev.supportPhone,
+                // New fields
+                searchDescription: data.searchDescription || prev.searchDescription,
+                customTags: data.customTags || prev.customTags,
+                disableBulkEmails: data.disableBulkEmails ? JSON.parse(data.disableBulkEmails) : prev.disableBulkEmails,
+                theme: data.theme || prev.theme,
+                typography: data.typography || prev.typography,
+                headerColor: data.headerColor || prev.headerColor,
+                showJournalSummary: data.showJournalSummary === 'true',
+                showHeaderBackground: data.showHeaderBackground === 'true',
+                primaryLocale: data.primaryLocale || prev.primaryLocale,
+                locales: data.locales ? JSON.parse(data.locales) : prev.locales,
+            }));
+        }
+        setLoading(false);
+    }, [journalId]);
+
     const fetchSections = useCallback(async () => {
         const result = await getSectionsAction(journalId);
         if (result.success) {
@@ -109,6 +147,11 @@ export function JournalSettingsWizard({ journalId, initialData }: JournalSetting
     }, [journalId]);
 
     useEffect(() => {
+        // Always fetch settings on mount
+        fetchSettings();
+    }, [fetchSettings]);
+
+    useEffect(() => {
         if (activeSection === "sections") {
             fetchSections();
         } else if (activeTab === "users") {
@@ -122,43 +165,76 @@ export function JournalSettingsWizard({ journalId, initialData }: JournalSetting
         if (e) e.preventDefault();
         setLoading(true);
         try {
-            // 1. Update Journal Identity
-            const { error: journalError } = await supabase
-                .from("journals")
-                .update({
-                    name: formData.title,
-                    description: formData.description,
-                    enabled: formData.isPublic,
-                    path: formData.path,
-                })
-                .eq("id", journalId);
+            const result = await saveJournalSettingsAction({
+                journalId,
+                name: formData.title,
+                description: formData.description,
+                path: formData.path,
+                enabled: formData.isPublic,
+                initials: formData.initials,
+                abbreviation: formData.abbreviation,
+                contactName: formData.contactName,
+                contactEmail: formData.contactEmail,
+                contactPhone: formData.contactPhone,
+                contactAffiliation: formData.contactAffiliation,
+                supportName: formData.supportName,
+                supportEmail: formData.supportEmail,
+                supportPhone: formData.supportPhone,
+                // New fields
+                searchDescription: formData.searchDescription,
+                customTags: formData.customTags,
+                disableBulkEmails: formData.disableBulkEmails,
+                theme: formData.theme,
+                typography: formData.typography,
+                headerColor: formData.headerColor,
+                showJournalSummary: formData.showJournalSummary,
+                showHeaderBackground: formData.showHeaderBackground,
+                primaryLocale: formData.primaryLocale,
+                locales: formData.locales,
+            });
 
-            if (journalError) throw journalError;
+            if (result.success) {
+                toast.success("Settings saved successfully");
 
-            // 2. Update Settings
-            const settingsUpdates = [
-                { journal_id: journalId, setting_name: "initials", setting_value: formData.initials },
-                { journal_id: journalId, setting_name: "abbreviation", setting_value: formData.abbreviation },
-                { journal_id: journalId, setting_name: "contactName", setting_value: formData.contactName },
-                { journal_id: journalId, setting_name: "contactEmail", setting_value: formData.contactEmail },
-                { journal_id: journalId, setting_name: "contactPhone", setting_value: formData.contactPhone },
-                { journal_id: journalId, setting_name: "contactAffiliation", setting_value: formData.contactAffiliation },
-                { journal_id: journalId, setting_name: "supportName", setting_value: formData.supportName },
-                { journal_id: journalId, setting_name: "supportEmail", setting_value: formData.supportEmail },
-                { journal_id: journalId, setting_name: "supportPhone", setting_value: formData.supportPhone },
-            ];
+                // Update local state with returned data to ensure UI reflects changes immediately
+                if (result.data) {
+                    const data = result.data;
+                    setFormData(prev => ({
+                        ...prev,
+                        title: data.name || prev.title,
+                        description: data.description || prev.description,
+                        path: data.path || prev.path,
+                        isPublic: data.enabled ?? prev.isPublic,
+                        initials: data.initials || prev.initials,
+                        abbreviation: data.abbreviation || prev.abbreviation,
+                        contactName: data.contactName || prev.contactName,
+                        contactEmail: data.contactEmail || prev.contactEmail,
+                        contactPhone: data.contactPhone || prev.contactPhone,
+                        contactAffiliation: data.contactAffiliation || prev.contactAffiliation,
+                        supportName: data.supportName || prev.supportName,
+                        supportEmail: data.supportEmail || prev.supportEmail,
+                        supportPhone: data.supportPhone || prev.supportPhone,
+                        searchDescription: data.searchDescription || prev.searchDescription,
+                        customTags: data.customTags || prev.customTags,
+                        disableBulkEmails: data.disableBulkEmails ? JSON.parse(data.disableBulkEmails) : prev.disableBulkEmails,
+                        theme: data.theme || prev.theme,
+                        typography: data.typography || prev.typography,
+                        headerColor: data.headerColor || prev.headerColor,
+                        showJournalSummary: data.showJournalSummary === 'true',
+                        showHeaderBackground: data.showHeaderBackground === 'true',
+                        primaryLocale: data.primaryLocale || prev.primaryLocale,
+                        locales: data.locales ? JSON.parse(data.locales) : prev.locales,
+                    }));
+                }
 
-            const { error: settingsError } = await supabase
-                .from("journal_settings")
-                .upsert(settingsUpdates, { onConflict: "journal_id, setting_name" });
-
-            if (settingsError) throw settingsError;
-
-            toast.success("Settings saved successfully");
+                router.refresh(); // Refresh server components
+            } else {
+                console.error("Save failed:", result.message);
+                toast.error(result.message || "Failed to save settings");
+            }
         } catch (error: any) {
             console.error("Error saving settings:", error);
-            const msg = error?.message || (typeof error === 'object' ? JSON.stringify(error) : String(error));
-            toast.error("Failed to save settings: " + msg);
+            toast.error("Failed to save settings: " + (error?.message || "Unknown error"));
         } finally {
             setLoading(false);
         }
@@ -689,14 +765,31 @@ export function JournalSettingsWizard({ journalId, initialData }: JournalSetting
                                 )}
 
                                 {/* Save Button */}
-                                <div className="flex justify-end pt-4 border-t border-gray-200">
-                                    <Button
-                                        type="submit"
-                                        disabled={loading}
-                                        className="bg-[#006798] hover:bg-[#005a87] text-white font-semibold px-4 py-2 rounded shadow-sm"
-                                    >
-                                        {loading ? 'Saving...' : 'Save'}
-                                    </Button>
+                                <div className="flex justify-between items-center pt-4 border-t border-gray-200">
+                                    <div className="text-sm text-gray-500">
+                                        {loading && <span>Saving...</span>}
+                                    </div>
+                                    <div className="flex gap-2">
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            onClick={() => {
+                                                toast.info("Refreshing data...");
+                                                fetchSettings();
+                                                router.refresh();
+                                            }}
+                                            disabled={loading}
+                                        >
+                                            Refresh Data
+                                        </Button>
+                                        <Button
+                                            type="submit"
+                                            disabled={loading}
+                                            className="bg-[#006798] hover:bg-[#005a87] text-white font-semibold px-4 py-2 rounded shadow-sm"
+                                        >
+                                            {loading ? 'Saving...' : 'Save'}
+                                        </Button>
+                                    </div>
                                 </div>
                             </form>
                         </div>

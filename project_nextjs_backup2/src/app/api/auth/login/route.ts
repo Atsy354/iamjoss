@@ -50,7 +50,7 @@ async function getRolesFromAccountRoles(userId: string) {
   try {
     const { data, error } = await supabaseAdmin
       .from('user_account_roles')
-      .select('role_name')
+      .select('role_name, role_path')
       .eq('user_id', userId)
 
     if (error) {
@@ -66,7 +66,8 @@ async function getRolesFromAccountRoles(userId: string) {
       user_group_name: role.role_name,
       context_id: null,
       journal_name: 'Site',
-      role_path: getRolePath(role.role_name)
+      // Use role_path from database if available, otherwise compute it
+      role_path: role.role_path || getRolePath(role.role_name)
     }))
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error";

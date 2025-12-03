@@ -7,10 +7,10 @@ import type { ReactNode } from "react";
 import { useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 
-// import { deleteJournalAction } from "@/app/(admin)/admin/site-management/hosted-journals/actions";
+import { deleteJournalAction } from "@/app/(admin)/admin/site-management/hosted-journals/actions";
 import type { HostedJournal } from "@/features/journals/types";
 import { JournalEditForm } from "@/features/journals/components/journal-edit-form";
-// import { JournalSettingsWizard } from "@/features/journals/components/journal-settings-wizard";
+import { JournalSettingsWizard } from "@/features/journals/components/journal-settings-wizard";
 import { JournalUsersPanel } from "@/features/journals/components/journal-users-panel";
 
 type ModalState =
@@ -45,10 +45,9 @@ export function HostedJournalsTable({ journals }: Props) {
   const handleDelete = () => {
     if (!deleteTarget) return;
     startDelete(async () => {
-      // const result = await deleteJournalAction(deleteTarget.id);
-      const result = { success: true, message: "Deleted (mock)" }; // Mock for debugging
+      const result = await deleteJournalAction(deleteTarget.id);
       if (!result.success) {
-        // setFeedback({ tone: "error", message: result.message ?? "Gagal menghapus jurnal." });
+        setFeedback({ tone: "error", message: result.message ?? "Gagal menghapus jurnal." });
         return;
       }
       setFeedback({ tone: "success", message: "Jurnal berhasil dihapus." });
@@ -272,16 +271,16 @@ export function HostedJournalsTable({ journals }: Props) {
             <HeaderBar title="Settings Wizard" description={modalState.journal.name} onClose={closeAll} />
             <div style={{ flex: 1, overflowY: "auto", padding: "1.5rem" }}>
               <div style={{ flex: 1, overflowY: "auto", padding: "1.5rem" }}>
-                {/* <JournalSettingsWizard
-                journalId={modalState.journal.id}
-                initialData={{
-                  id: modalState.journal.id,
-                  name: modalState.journal.name,
-                  path: modalState.journal.path,
-                  description: modalState.journal.description,
-                  settings: [],
-                }}
-              /> */}
+                <JournalSettingsWizard
+                  journalId={modalState.journal.id}
+                  initialData={{
+                    id: modalState.journal.id,
+                    name: modalState.journal.name,
+                    path: modalState.journal.path,
+                    description: modalState.journal.description,
+                    settings: [],
+                  }}
+                />
               </div>
             </div>
           </>,

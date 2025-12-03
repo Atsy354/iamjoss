@@ -1,10 +1,94 @@
-import { getSiteSettings, updateSiteSettingsAction, getEnabledJournals } from "../../actions";
+'use client'
 
-export const dynamic = 'force-dynamic';
+import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 
-export default async function SiteSetupSettingsPage() {
-  const settings = await getSiteSettings();
-  const journals = await getEnabledJournals();
+export default function SiteSetupSettingsPage() {
+  const router = useRouter()
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [success, setSuccess] = useState(false)
+  const [journals, setJournals] = useState<any[]>([])
+
+  const [formData, setFormData] = useState({
+    siteTitle: '',
+    redirectJournal: '',
+    minPasswordLength: 6
+  })
+
+  // Load data on mount
+  useEffect(() => {
+    loadSettings()
+  }, [])
+
+  async function loadSettings() {
+    try {
+      setLoading(true)
+
+      // Fetch settings
+      const response = await fetch('/api/admin/site-settings')
+      const data = await response.json()
+
+      if (data.ok) {
+        setFormData({
+          siteTitle: data.settings?.site_name || '',
+          redirectJournal: '', // We don't have redirect_journal in DB yet based on schema check
+          minPasswordLength: data.settings?.min_password_length || 6
+        })
+      }
+
+      // Fetch journals for redirect dropdown (we'll implement this properly later)
+      // For now we'll just use empty array or fetch if we had an endpoint
+      // const journalsRes = await fetch('/api/admin/journals')
+      // const journalsData = await journalsRes.json()
+      // setJournals(journalsData.journals || [])
+
+    } catch (err) {
+      console.error('Error loading settings:', err)
+      setError('Failed to load settings')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+
+    try {
+      setSaving(true)
+      setError(null)
+      setSuccess(false)
+
+      const response = await fetch('/api/admin/site-settings/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          siteName: formData.siteTitle, // API expects siteName
+          minPasswordLength: formData.minPasswordLength
+        })
+      })
+
+      const data = await response.json()
+
+      if (data.ok) {
+        setSuccess(true)
+        setTimeout(() => setSuccess(false), 3000)
+        router.refresh()
+      } else {
+        setError(data.error || 'Failed to save')
+      }
+    } catch (err) {
+      console.error('Error saving settings:', err)
+      setError('Failed to save settings')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (loading) {
+    return <div style={{ padding: '2rem' }}>Loading settings...</div>
+  }
 
   return (
     <div style={{ fontFamily: 'Arial, sans-serif' }}>
@@ -24,15 +108,36 @@ export default async function SiteSetupSettingsPage() {
         </h2>
       </header>
 
-      <form action={async (formData) => {
-        "use server";
-        await updateSiteSettingsAction(formData);
-      }} style={{
+      <form onSubmit={handleSubmit} style={{
         display: 'flex',
         flexDirection: 'column',
         gap: '1.5rem',
         padding: '0 1.5rem 2rem 1.5rem'
       }}>
+        {success && (
+          <div style={{
+            padding: '0.75rem 1rem',
+            backgroundColor: '#d4edda',
+            color: '#155724',
+            borderRadius: '4px',
+            border: '1px solid #c3e6cb'
+          }}>
+            Settings saved successfully!
+          </div>
+        )}
+
+        {error && (
+          <div style={{
+            padding: '0.75rem 1rem',
+            backgroundColor: '#f8d7da',
+            color: '#721c24',
+            borderRadius: '4px',
+            border: '1px solid #f5c6cb'
+          }}>
+            {error}
+          </div>
+        )}
+
         {/* Site Title */}
         <div style={{
           display: 'flex',
@@ -53,7 +158,8 @@ export default async function SiteSetupSettingsPage() {
             id="title"
             name="title"
             type="text"
-            defaultValue={settings.title || ""}
+            value={formData.siteTitle}
+            onChange={(e) => setFormData({ ...formData, siteTitle: e.target.value })}
             required
             style={{
               maxWidth: '36rem',
@@ -73,7 +179,7 @@ export default async function SiteSetupSettingsPage() {
           </p>
         </div>
 
-        {/* Redirect Option */}
+        {/* Redirect Option - Hidden for now as we don't have journal list API yet */}
         {journals.length > 0 && (
           <div style={{
             display: 'flex',
@@ -93,7 +199,8 @@ export default async function SiteSetupSettingsPage() {
             <select
               id="redirect"
               name="redirect"
-              defaultValue={settings.redirect || ""}
+              value={formData.redirectJournal}
+              onChange={(e) => setFormData({ ...formData, redirectJournal: e.target.value })}
               style={{
                 maxWidth: '20rem',
                 fontSize: "0.875rem",
@@ -143,7 +250,8 @@ export default async function SiteSetupSettingsPage() {
             type="number"
             min={6}
             max={64}
-            defaultValue={settings.minPasswordLength}
+            value={formData.minPasswordLength}
+            onChange={(e) => setFormData({ ...formData, minPasswordLength: parseInt(e.target.value) || 6 })}
             required
             style={{
               maxWidth: '12rem',
@@ -162,18 +270,20 @@ export default async function SiteSetupSettingsPage() {
         }}>
           <button
             type="submit"
+            disabled={saving}
             style={{
               fontSize: '0.875rem',
               fontWeight: 600,
               padding: '0.5rem 1rem',
-              backgroundColor: '#006798',
+              backgroundColor: saving ? '#6c757d' : '#006798',
               color: '#fff',
               border: 'none',
               borderRadius: '4px',
-              cursor: 'pointer'
+              cursor: saving ? 'not-allowed' : 'pointer',
+              opacity: saving ? 0.7 : 1
             }}
           >
-            Save
+            {saving ? 'Saving...' : 'Save'}
           </button>
         </div>
       </form>

@@ -2,6 +2,8 @@ import { JournalSettingsWizard } from "@/features/journals/components/journal-se
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
 
+export const dynamic = "force-dynamic";
+
 interface PageProps {
     params: Promise<{ journalId: string }>;
 }

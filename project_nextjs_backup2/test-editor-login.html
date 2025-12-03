@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Editor Login</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        pre {
+            background: #f5f5f5;
+            padding: 10px;
+            border-radius: 5px;
+            overflow-x: auto;
+        }
+        .success { color: green; }
+        .error { color: red; }
+    </style>
+</head>
+<body>
+    <h1>Test Editor Login & Redirect</h1>
+    
+    <div class="test-section">
+        <h2>1. Test Login API</h2>
+        <button onclick="testLogin()">Test Login dengan editor@ojs.test</button>
+        <div id="loginResult"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>2. Test Session API</h2>
+        <button onclick="testSession()">Get Current Session</button>
+        <div id="sessionResult"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>3. Test Redirect Path</h2>
+        <button onclick="testRedirectPath()">Calculate Redirect Path</button>
+        <div id="redirectResult"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>4. Full Login Flow Test</h2>
+        <button onclick="fullLoginTest()">Run Full Login Test</button>
+        <div id="fullTestResult"></div>
+    </div>
+
+    <script>
+        async function testLogin() {
+            const resultDiv = document.getElementById('loginResult');
+            resultDiv.innerHTML = '<p>Testing login...</p>';
+
+            try {
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        email: 'editor@ojs.test',
+                        password: 'password123'
+                    }),
+                    credentials: 'include'
+                });
+
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <p class="success">✓ Login successful!</p>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                        <p><strong>User Roles:</strong></p>
+                        <pre>${JSON.stringify(data.user?.roles, null, 2)}</pre>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <p class="error">✗ Login failed</p>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<p class="error">✗ Error: ${error.message}</p>`;
+            }
+        }
+
+        async function testSession() {
+            const resultDiv = document.getElementById('sessionResult');
+            resultDiv.innerHTML = '<p>Getting session...</p>';
+
+            try {
+                const response = await fetch('/api/auth/session', {
+                    credentials: 'include',
+                    cache: 'no-store'
+                });
+
+                const data = await response.json();
+                
+                if (response.ok && data.user) {
+                    resultDiv.innerHTML = `
+                        <p class="success">✓ Session found!</p>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                        <p><strong>User Roles:</strong></p>
+                        <pre>${JSON.stringify(data.user?.roles, null, 2)}</pre>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <p class="error">✗ No session</p>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<p class="error">✗ Error: ${error.message}</p>`;
+            }
+        }
+
+        function getRedirectPathByRole(user) {
+            if (!user || !user.roles || user.roles.length === 0) {
+                return "/";
+            }
+
+            const rolePaths = user.roles.map(r => r.role_path?.toLowerCase() || '');
+            console.log('Role paths:', rolePaths);
+
+            if (rolePaths.includes("admin")) return "/admin";
+            if (rolePaths.includes("manager")) return "/manager";
+            if (rolePaths.includes("editor") || rolePaths.includes("section_editor")) return "/editor";
+            if (rolePaths.includes("assistant")) return "/assistant";
+            if (rolePaths.includes("copyeditor")) return "/copyeditor";
+            if (rolePaths.includes("proofreader")) return "/proofreader";
+            if (rolePaths.includes("layout-editor")) return "/layout-editor";
+            if (rolePaths.includes("author")) return "/author";
+            if (rolePaths.includes("reviewer")) return "/reviewer";
+            if (rolePaths.includes("subscription-manager")) return "/subscription-manager";
+            if (rolePaths.includes("reader")) return "/reader";
+
+            return "/";
+        }
+
+        async function testRedirectPath() {
+            const resultDiv = document.getElementById('redirectResult');
+            resultDiv.innerHTML = '<p>Calculating redirect path...</p>';
+
+            try {
+                const response = await fetch('/api/auth/session', {
+                    credentials: 'include',
+                    cache: 'no-store'
+                });
+
+                const data = await response.json();
+                
+                if (response.ok && data.user) {
+                    const redirectPath = getRedirectPathByRole(data.user);
+                    resultDiv.innerHTML = `
+                        <p class="success">✓ Redirect path calculated!</p>
+                        <p><strong>User roles:</strong></p>
+                        <pre>${JSON.stringify(data.user.roles, null, 2)}</pre>
+                        <p><strong>Calculated redirect path:</strong> <code>${redirectPath}</code></p>
+                        <button onclick="window.location.href='${redirectPath}'">Go to ${redirectPath}</button>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `<p class="error">✗ No session found. Please login first.</p>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<p class="error">✗ Error: ${error.message}</p>`;
+            }
+        }
+
+        async function fullLoginTest() {
+            const resultDiv = document.getElementById('fullTestResult');
+            resultDiv.innerHTML = '<p>Running full login test...</p>';
+
+            let results = [];
+
+            // Step 1: Login
+            results.push('<h3>Step 1: Login</h3>');
+            try {
+                const loginResponse = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: 'editor@ojs.test',
+                        password: 'password123'
+                    }),
+                    credentials: 'include'
+                });
+
+                const loginData = await loginResponse.json();
+                
+                if (loginResponse.ok) {
+                    results.push(`<p class="success">✓ Login successful</p>`);
+                    results.push(`<pre>${JSON.stringify(loginData.user, null, 2)}</pre>`);
+                } else {
+                    results.push(`<p class="error">✗ Login failed: ${loginData.error}</p>`);
+                    resultDiv.innerHTML = results.join('');
+                    return;
+                }
+            } catch (error) {
+                results.push(`<p class="error">✗ Login error: ${error.message}</p>`);
+                resultDiv.innerHTML = results.join('');
+                return;
+            }
+
+            // Step 2: Wait a bit
+            results.push('<h3>Step 2: Wait for session</h3>');
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            results.push('<p class="success">✓ Waited 1 second</p>');
+
+            // Step 3: Get session
+            results.push('<h3>Step 3: Get Session</h3>');
+            try {
+                const sessionResponse = await fetch('/api/auth/session', {
+                    credentials: 'include',
+                    cache: 'no-store'
+                });
+
+                const sessionData = await sessionResponse.json();
+                
+                if (sessionResponse.ok && sessionData.user) {
+                    results.push(`<p class="success">✓ Session found</p>`);
+                    results.push(`<pre>${JSON.stringify(sessionData.user, null, 2)}</pre>`);
+                    
+                    // Step 4: Calculate redirect
+                    results.push('<h3>Step 4: Calculate Redirect</h3>');
+                    const redirectPath = getRedirectPathByRole(sessionData.user);
+                    results.push(`<p><strong>Redirect path:</strong> <code>${redirectPath}</code></p>`);
+                    
+                    if (redirectPath === '/editor') {
+                        results.push(`<p class="success">✓ Correct redirect path!</p>`);
+                        results.push(`<button onclick="window.location.href='/editor'">Go to Editor Dashboard</button>`);
+                    } else {
+                        results.push(`<p class="error">✗ Wrong redirect path! Expected /editor, got ${redirectPath}</p>`);
+                        results.push(`<p>Roles found:</p><pre>${JSON.stringify(sessionData.user.roles, null, 2)}</pre>`);
+                    }
+                } else {
+                    results.push(`<p class="error">✗ Session not found</p>`);
+                    results.push(`<pre>${JSON.stringify(sessionData, null, 2)}</pre>`);
+                }
+            } catch (error) {
+                results.push(`<p class="error">✗ Session error: ${error.message}</p>`);
+            }
+
+            resultDiv.innerHTML = results.join('');
+        }
+    </script>
+</body>
+</html>

@@ -53,7 +53,7 @@ export function SubmissionsClient({ submissions: initialSubmissions }: Props) {
   }, [initialSubmissions, search, stageFilter, statusFilter]);
 
   return (
-  return (
+
     <div className="space-y-4">
       {/* Header Section */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
